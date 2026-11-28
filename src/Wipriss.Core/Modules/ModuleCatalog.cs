@@ -12,7 +12,7 @@ public static class ModuleCatalog
         new("converter",  "Конвертер",   "", "Формат, размер и фон картинок", 4, ModulePlace.Background),
         new("reader",     "Таблицы",   "", "XLSX, CSV и другие таблицы", 5, ModulePlace.Background),
         new("dictation",  "Голос",       "", "Говорите, и текст печатается сам", 6, ModulePlace.Background),
-        new("cleaner",    "Очистка",     "", "Мусор и остатки программ", 7),
+        new("cleaner",    "Прочее",      "", "Очистка мусора и удаление программ", 7),
         new("agents",     "Агенты",        "", "Чем заняты Claude Code и Codex", 8, ModulePlace.Card),
         new("media",      "Сейчас играет", "", "Музыка и видео из любых программ", 8, ModulePlace.Card),
         new("timer",      "Таймер",        "", "Простой таймер: 5, 15 или 25 минут", 9, ModulePlace.Card),

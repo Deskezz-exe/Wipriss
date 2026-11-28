@@ -45,10 +45,15 @@ public partial class CleanerWindow : Window
         ["app:epic"] = ("EpicGamesLauncher", "Epic Games"),
     };
 
-    internal CleanerWindow(CleanerModule module)
+    /// <param name="programs">
+    /// True: the window removes installed programs only (no sections on the left). False: it only cleans junk.
+    /// The two are separate windows, so neither gets in the other's way.
+    /// </param>
+    internal CleanerWindow(CleanerModule module, bool programs)
     {
         InitializeComponent();
         _module = module;
+        IsProgramsWindow = programs;
         _section = _sections[0];
         _section.IsSelected = true;
         List.ItemsSource = _rows;
@@ -56,6 +61,20 @@ public partial class CleanerWindow : Window
         _module.Changed += Refresh;
         Closed += (_, _) => _module.Changed -= Refresh;
         InitPrograms();
+        if (programs)
+        {
+            Title = "Wipriss · Удаление программ";
+            Sidebar.Visibility = Visibility.Collapsed;
+            SideColumn.Width = new GridLength(0);
+            MinWidth = 640;
+            Width = 860;
+            ProgramsTab.IsChecked = true; // shows the list and loads it
+        }
+        else
+        {
+            ProgramsTab.Visibility = Visibility.Collapsed;
+            ProgramsDivider.Visibility = Visibility.Collapsed;
+        }
         Loaded += (_, _) => { Refresh(); UpdateDisk(); };
         KeyDown += (_, e) =>
         {
@@ -64,8 +83,9 @@ public partial class CleanerWindow : Window
             SelectAllBox.Visibility = Visibility.Collapsed;
             EscapePrograms();
         };
-
     }
+
+    internal bool IsProgramsWindow { get; }
 
     protected override void OnSourceInitialized(EventArgs e)
     {

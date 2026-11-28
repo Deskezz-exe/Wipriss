@@ -8,19 +8,20 @@ namespace Wipriss.Modules.Cleaner;
 /// <summary>
 /// The cleaner: a search shows every finding with its colour, size and reasons; the owner selects and
 /// deletes after a confirmation. Searching and deleting run in Wipriss.Cleaner.exe, only when asked;
-/// in between nothing runs. The tile opens a separate, resizable window.
+/// in between nothing runs. The "Прочее" tab opens it, and the program remover, in separate windows.
 /// </summary>
-public sealed class CleanerModule : IModule
+public sealed class CleanerModule : IModule, IIslandPage
 {
     private IModuleHost? _host;
     private CleanerSession? _session;
     private CleanerWindow? _window;
+    private CleanerWindow? _programsWindow;
 
     public ModuleInfo Info { get; } = ModuleCatalog.Get("cleaner");
 
     public CleanerModule() => Programs = new ProgramsFlow(() => _host?.Dispatcher);
 
-    /// <summary>The «Установленные программы» tab: the list and one removal at a time.</summary>
+    /// <summary>The program remover (its own window): the list and one removal at a time.</summary>
     internal ProgramsFlow Programs { get; }
 
     /// <summary>The panel only opens the window.</summary>
@@ -66,26 +67,38 @@ public sealed class CleanerModule : IModule
         Cancel();
         Programs.Cancel();
         _window?.Close();
+        _programsWindow?.Close();
     }
 
     public FrameworkElement CreatePanel(IPanelContext panel) => new CleanerPanel(this, panel);
 
-    internal void OpenWindow()
+    /// <summary>Opens (or brings forward) the junk cleaner or, with <paramref name="programs"/>, the program remover.</summary>
+    internal void OpenWindow(bool programs = false)
     {
-        if (_window is null)
+        ref var slot = ref programs ? ref _programsWindow : ref _window;
+        if (slot is null)
         {
-            _window = new CleanerWindow(this);
-            _window.Closed += (_, _) =>
+            var window = new CleanerWindow(this, programs);
+            window.Closed += (_, _) =>
             {
-                _window = null;
-                if (Programs.State is FlowState.Idle or FlowState.Done or FlowState.Failed) Programs.Cancel(); // a running removal goes on
+                if (programs)
+                {
+                    _programsWindow = null;
+                    if (Programs.State is FlowState.Idle or FlowState.Done or FlowState.Failed) Programs.Cancel(); // a running removal goes on
+                }
+                else _window = null;
                 _host?.TrimMemory();
             };
+            slot = window;
         }
-        if (!_window.IsVisible) _window.Show();
-        if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
-        _window.Activate();
+        if (!slot.IsVisible) slot.Show();
+        if (slot.WindowState == WindowState.Minimized) slot.WindowState = WindowState.Normal;
+        slot.Activate();
     }
+
+    public string PageId => "cleaner";
+
+    public FrameworkElement CreatePage() => new MorePage(this);
 
     internal void StartScan()
     {
