@@ -41,9 +41,6 @@ public interface IModuleHost
 {
     Dispatcher Dispatcher { get; }
 
-    /// <summary>The system clock or time zone changed.</summary>
-    event Action? TimeChanged;
-
     /// <summary>Opens a module's panel under the island.</summary>
     void OpenPanel(string moduleId);
 

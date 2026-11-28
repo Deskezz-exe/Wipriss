@@ -45,6 +45,8 @@ public partial class SettingsWindow : Window
             ("notes", "Заметки", "", BuildNotes),
             ("capture", "Скриншоты", "", () => BuildModulePage("capture", "Снимок экрана по горячей клавише (по умолчанию PrtSc).")),
             ("dictation", "Голос", "", () => BuildModulePage("dictation", "Говорите, и текст печатается там, где курсор.")),
+            ("converter", "Конвертер", "", () => BuildModulePage("converter", "Картинки: формат, размер, вес и фон. Перетащите файлы на островок или откройте через меню Проводника.")),
+            ("reader", "Таблицы", "", () => BuildModulePage("reader", "XLSX, CSV и другие таблицы в отдельном тёмном окне.")),
             ("about", "О программе", "", BuildAbout),
         ];
         foreach (var (id, title, glyph, _) in _sections)
@@ -229,6 +231,16 @@ public partial class SettingsWindow : Window
             TextWrapping = TextWrapping.Wrap, LineHeight = 19,
         }));
         Section(null, card);
+
+        var privacy = Card();
+        privacy.Children.Add(Padded(new TextBlock
+        {
+            Text = "Wipriss ничего не отправляет о вас: нет рекламы, аналитики и телеметрии. В интернет он ходит только "
+                + "по вашей кнопке, чтобы скачать модель голоса (файлы сверяются по SHA-256). Заметки, буфер обмена и "
+                + "настройки лежат в папке Wipriss и зашифрованы Windows: прочитать их можно только под вашей учётной записью.",
+            TextWrapping = TextWrapping.Wrap, LineHeight = 19,
+        }));
+        Section("Приватность", privacy);
 
         var exit = Button("Выйти из Wipriss", "PlainButton", () => ExitRequested?.Invoke());
         exit.HorizontalAlignment = HorizontalAlignment.Left;

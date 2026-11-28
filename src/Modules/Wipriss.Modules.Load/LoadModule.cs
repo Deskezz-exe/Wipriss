@@ -61,7 +61,7 @@ public sealed class LoadModule : IModule, IPillSource, IIslandStatus
             };
             // No GPU counters on this PC (old Windows, a virtual machine): the block does not take room.
             if (_sampler.HasGpu) slots.Add(new("load.gpu", "load.gpu", PillGroup.Load, 35, () => _gpu ??= new Metric("GPU")));
-            slots.Add(new("load.ram", "load.ram", PillGroup.Load, 45, () => _ram ??= new Metric("RAM")));
+            slots.Add(new("load.ram", "load.ram", PillGroup.Load, 45, () => _ram ??= new Metric("RAM", "88.8/88")));
             slots.Add(new("load.net", "load.net", PillGroup.Load, 30, () => _net ??= new NetMetric()));
             return slots;
         }
@@ -136,7 +136,7 @@ public sealed class LoadModule : IModule, IPillSource, IIslandStatus
         {
             _cpu?.Show(r.Cpu, high: 90);
             _gpu?.Show(r.Gpu, high: 90);
-            _ram?.Show(r.Ram, high: 90);
+            _ram?.Show(r.Ram, high: 90, double.IsNaN(r.RamUsedGb) ? null : LoadMath.Memory(r.RamUsedGb, r.RamTotalGb));
             _net?.Show(r.Down, r.Up);
             _status?.Show(r);
             if (gpuGone) { _gpu = null; PillChanged?.Invoke(); }
@@ -146,11 +146,11 @@ public sealed class LoadModule : IModule, IPillSource, IIslandStatus
     /// <summary>"CPU 12%": a quiet label and a figure of fixed width, so the pill never shifts.</summary>
     private sealed class Metric : StackPanel
     {
-        private static readonly double ValueWidth = PillLook.TextWidth("100%");
         private readonly TextBlock _value;
         private string _text = "";
 
-        public Metric(string label)
+        /// <param name="widest">The longest figure it may show, so its width never changes.</param>
+        public Metric(string label, string widest = "100%")
         {
             Orientation = Orientation.Horizontal;
             VerticalAlignment = VerticalAlignment.Center;
@@ -159,16 +159,17 @@ public sealed class LoadModule : IModule, IPillSource, IIslandStatus
             name.Margin = new Thickness(0, 1, 5, 0);
             Children.Add(name);
             _value = PillLook.Label("–");
-            _value.Width = ValueWidth;
+            _value.Width = PillLook.TextWidth(widest);
             _value.TextAlignment = TextAlignment.Left;
             Children.Add(_value);
         }
 
-        public void Show(double value, double high)
+        /// <param name="text">What to write instead of the percent ("7.9/16" for memory).</param>
+        public void Show(double value, double high, string? text = null)
         {
             // Right after a pause there is no fresh figure yet: the last one stays meanwhile.
             if (double.IsNaN(value) && _text.Length > 0) return;
-            string text = double.IsNaN(value) ? "–" : LoadMath.Percent(value);
+            text = double.IsNaN(value) ? "–" : text ?? LoadMath.Percent(value);
             if (text == _text) return; // nothing to redraw
             _text = text;
             _value.Text = text;
@@ -182,7 +183,7 @@ public sealed class LoadModule : IModule, IPillSource, IIslandStatus
     /// </summary>
     private sealed class StatusRow : StackPanel
     {
-        private readonly List<(TextBlock Value, System.Windows.Media.ScaleTransform Bar, Func<LoadReading, double> Pick)> _metrics = [];
+        private readonly List<(TextBlock Value, System.Windows.Media.ScaleTransform Bar, Func<LoadReading, double> Pick, Func<LoadReading, string?>? Text)> _metrics = [];
         private readonly TextBlock _down, _up;
 
         public StatusRow(bool gpu)
@@ -191,7 +192,7 @@ public sealed class LoadModule : IModule, IPillSource, IIslandStatus
             VerticalAlignment = VerticalAlignment.Center;
             Add("CPU", r => r.Cpu);
             if (gpu) Add("GPU", r => r.Gpu);
-            Add("RAM", r => r.Ram);
+            Add("RAM", r => r.Ram, r => double.IsNaN(r.RamUsedGb) ? null : LoadMath.Memory(r.RamUsedGb, r.RamTotalGb, " / ") + " ГБ", "88.8 / 88 ГБ");
 
             var net = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 0, 0) };
             var netName = PillLook.Label("Сеть", PillLook.Subtle, 10.5);
@@ -217,7 +218,7 @@ public sealed class LoadModule : IModule, IPillSource, IIslandStatus
             return t;
         }
 
-        private void Add(string label, Func<LoadReading, double> pick)
+        private void Add(string label, Func<LoadReading, double> pick, Func<LoadReading, string?>? text = null, string widest = "100%")
         {
             var box = new StackPanel { Margin = new Thickness(0, 0, 13, 0), VerticalAlignment = VerticalAlignment.Center };
             var line = new StackPanel { Orientation = Orientation.Horizontal };
@@ -225,23 +226,23 @@ public sealed class LoadModule : IModule, IPillSource, IIslandStatus
             name.FontFamily = PillLook.SmallFont;
             name.Margin = new Thickness(0, 1, 5, 0);
             line.Children.Add(name);
-            var value = Value(PillLook.TextWidth("100%"));
+            var value = Value(PillLook.TextWidth(widest) + 2);
             line.Children.Add(value);
             box.Children.Add(line);
             var bar = HomeLook.Bar(3, PillLook.Text, out var scale);
             bar.Margin = new Thickness(0, 3, 0, 0);
             box.Children.Add(bar);
             Children.Add(box);
-            _metrics.Add((value, scale, pick));
+            _metrics.Add((value, scale, pick, text));
         }
 
         public void Show(LoadReading r)
         {
-            foreach (var (value, bar, pick) in _metrics)
+            foreach (var (value, bar, pick, text) in _metrics)
             {
                 double v = pick(r);
                 if (double.IsNaN(v)) continue;
-                value.Text = LoadMath.Percent(v);
+                value.Text = text?.Invoke(r) ?? LoadMath.Percent(v);
                 value.Foreground = v >= 90 ? PillLook.Red : PillLook.Text;
                 bar.ScaleX = Math.Clamp(v / 100, 0, 1);
             }

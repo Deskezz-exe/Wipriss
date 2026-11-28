@@ -47,5 +47,17 @@ internal static class LoadMath
         return (m / 1024).ToString("0.0", ci) + "G";
     }
 
+    /// <summary>
+    /// "7.9/16": gigabytes in use and in all. The total is rounded to whole gigabytes (a 16 GB stick reports 15.8:
+    /// part is reserved by the hardware), the used part keeps one decimal below 100.
+    /// </summary>
+    public static string Memory(double usedGb, double totalGb, string separator = "/")
+    {
+        double total = Math.Max(1, Math.Round(totalGb));
+        double used = Math.Clamp(usedGb, 0, total);
+        string u = used < 99.95 ? used.ToString("0.0", CultureInfo.InvariantCulture) : used.ToString("0", CultureInfo.InvariantCulture);
+        return u + separator + total.ToString("0", CultureInfo.InvariantCulture);
+    }
+
     public static string Percent(double value) => Math.Round(Math.Clamp(value, 0, 100)).ToString("0", CultureInfo.InvariantCulture) + "%";
 }

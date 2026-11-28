@@ -3,7 +3,8 @@ using System.Runtime.InteropServices;
 namespace Wipriss.Modules.Load;
 
 /// <summary>One reading of all figures. NaN = not known (the first reading, or no GPU counters).</summary>
-internal readonly record struct LoadReading(double Cpu, double Gpu, double Ram, double Down, double Up);
+internal readonly record struct LoadReading(double Cpu, double Gpu, double Ram, double Down, double Up,
+    double RamUsedGb = double.NaN, double RamTotalGb = double.NaN);
 
 /// <summary>
 /// Reads the figures straight from Windows, without admin rights: CPU from GetSystemTimes, RAM from
@@ -31,7 +32,8 @@ internal sealed class LoadSampler : IDisposable
 
     public LoadReading Read()
     {
-        return new LoadReading(ReadCpu(), ReadGpu(), ReadRam(), ReadNet(out double up), up);
+        var (ram, used, total) = ReadRam();
+        return new LoadReading(ReadCpu(), ReadGpu(), ram, ReadNet(out double up), up, used, total);
     }
 
     private double ReadCpu()
@@ -42,10 +44,13 @@ internal sealed class LoadSampler : IDisposable
         return value;
     }
 
-    private static double ReadRam()
+    /// <summary>The share in use, and the gigabytes in use and in all (GiB, as Task Manager counts them).</summary>
+    private static (double Percent, double UsedGb, double TotalGb) ReadRam()
     {
         var status = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
-        return GlobalMemoryStatusEx(ref status) ? status.dwMemoryLoad : double.NaN;
+        if (!GlobalMemoryStatusEx(ref status)) return (double.NaN, double.NaN, double.NaN);
+        const double Gb = 1024.0 * 1024 * 1024;
+        return (status.dwMemoryLoad, (status.ullTotalPhys - status.ullAvailPhys) / Gb, status.ullTotalPhys / Gb);
     }
 
     // ---- Network: MIB_IF_TABLE2 of MIB_IF_ROW2 (x64 layout, 1352 bytes a row) ----

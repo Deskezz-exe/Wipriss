@@ -1,41 +1,29 @@
 using System.Windows;
-using Wipriss.Core;
 using Wipriss.Core.Modules;
 
 namespace Wipriss.Modules.Ports;
 
 /// <summary>
-/// Which program holds which port, with a stop button. Nothing runs in the background:
-/// the table refreshes every 2 seconds only while the panel is open.
+/// The ports your programs and agents opened, as a tab inside the island, with a stop button in front of each.
+/// Nothing runs in the background: the list refreshes every 2 seconds only while the tab is shown.
 /// </summary>
-public sealed class PortsModule : IModule
+public sealed class PortsModule : IModule, IIslandPage
 {
     private readonly PortCollector _collector = new();
 
     public ModuleInfo Info { get; } = ModuleCatalog.Get("ports");
 
-    public Size PanelSize => new(500, 640);
+    public Size PanelSize => new(720, 520);
 
-    public string Summary
-    {
-        get
-        {
-            try
-            {
-                int count = PortCollector.CountDesktopListeners();
-                return count == 0 ? "все свободны" : $"занято: {count}";
-            }
-            catch (Exception ex)
-            {
-                ErrorLog.Write(ex);
-                return "";
-            }
-        }
-    }
+    public string Summary => "";
+
+    public string PageId => "ports";
 
     public void Start(IModuleHost host) { }
 
     public void Stop() { }
 
-    public FrameworkElement CreatePanel(IPanelContext panel) => new PortsPanel(_collector, panel);
+    public FrameworkElement CreatePage() => new PortsPage(_collector);
+
+    public FrameworkElement CreatePanel(IPanelContext panel) => new PortsPage(_collector);
 }

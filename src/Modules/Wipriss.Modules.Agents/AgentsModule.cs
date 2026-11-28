@@ -43,6 +43,10 @@ public sealed class AgentsModule : IModule, IIslandCard, IPillSource, ISettingsP
     private IModuleHost? _host;
     private bool _firstRead = true;
     private string _root = "";
+    private SavedLimits? _limits;
+
+    /// <summary>The last usage limits Claude Code reported (kept while it is closed), or null if it never did.</summary>
+    internal SavedLimits? Limits => _limits;
 
     public ModuleInfo Info { get; } = ModuleCatalog.Get("agents");
 
@@ -68,7 +72,8 @@ public sealed class AgentsModule : IModule, IIslandCard, IPillSource, ISettingsP
         _dispatcher = host.Dispatcher;
         _host = host;
         _root = ProjectsRoot();
-        _debounce = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
+        _limits = UsageStore.Load();
+        _debounce =new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
         _debounce.Tick += (_, _) => { _debounce.Stop(); ProcessPending(); };
         _expire = new DispatcherTimer(DispatcherPriority.Background, _dispatcher);
         _expire.Tick += (_, _) => { _expire.Stop(); Raise(); };
@@ -286,6 +291,11 @@ public sealed class AgentsModule : IModule, IIslandCard, IPillSource, ISettingsP
     private void OnHook(HookMessage m)
     {
         if (_dispatcher is null) return;
+        if (m.Kind == HookKind.Limits)
+        {
+            OnLimits(m.Limits);
+            return;
+        }
         var now = DateTime.Now;
         string key = m.Agent + ":" + (m.Session.Length > 0 ? m.Session : m.Transcript);
         lock (_gate)
@@ -300,6 +310,28 @@ public sealed class AgentsModule : IModule, IIslandCard, IPillSource, ISettingsP
             }
         }
         Raise();
+    }
+
+    /// <summary>
+    /// Claude Code's status line runs after every answer; the card changes (and the file is written) only when a
+    /// whole percent or a reset time changes.
+    /// </summary>
+    private void OnLimits(UsageLimits? limits)
+    {
+        if (limits is null || limits.IsEmpty) return;
+        static long? Pct(double? v) => v is { } d ? (long)Math.Round(d) : null;
+        var old = _limits;
+        if (old is not null && Pct(old.FiveHour) == Pct(limits.FiveHour) && Pct(old.Week) == Pct(limits.Week)
+            && old.FiveHourResets == limits.FiveHourResets && old.WeekResets == limits.WeekResets)
+            return;
+        var saved = new SavedLimits
+        {
+            FiveHour = limits.FiveHour, FiveHourResets = limits.FiveHourResets,
+            Week = limits.Week, WeekResets = limits.WeekResets, At = DateTime.UtcNow,
+        };
+        _limits = saved;
+        Task.Run(() => UsageStore.Save(saved));
+        Changed?.Invoke();
     }
 
     /// <summary>Codex writes its sessions under ~/.codex/sessions: a write means it works.</summary>

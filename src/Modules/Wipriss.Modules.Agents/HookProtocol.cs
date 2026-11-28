@@ -1,17 +1,28 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 
 namespace Wipriss.Modules.Agents;
 
 /// <summary>What an agent's hook tells the island.</summary>
-public enum HookKind { Waiting, Done, Other }
+public enum HookKind { Waiting, Done, Other, Limits }
+
+/// <summary>
+/// The subscription's usage limits as Claude Code reports them to its status line: the share used (0–100) of the
+/// 5-hour window and of the week, and when each resets (Unix seconds). A window Claude Code did not report is null.
+/// </summary>
+public sealed record UsageLimits(double? FiveHour, long FiveHourResets, double? Week, long WeekResets)
+{
+    public bool IsEmpty => FiveHour is null && Week is null;
+}
 
 /// <summary>One event from Claude Code or Codex, as the hook passes it on.</summary>
 /// <param name="Agent">"claude" or "codex".</param>
 /// <param name="Session">The agent's session id (may be empty).</param>
 /// <param name="Transcript">Claude Code's transcript file, if it said.</param>
 /// <param name="Project">Last folder name of the working directory, if any.</param>
-public sealed record HookMessage(string Agent, HookKind Kind, string Session, string Transcript, string Project);
+/// <param name="Limits">Only with <see cref="HookKind.Limits"/>.</param>
+public sealed record HookMessage(string Agent, HookKind Kind, string Session, string Transcript, string Project, UsageLimits? Limits = null);
 
 /// <summary>
 /// The tiny protocol between <c>Wipriss.AgentHook.exe</c> and the Agents module: one JSON line over a named pipe
@@ -75,14 +86,66 @@ public static class HookProtocol
         catch (JsonException) { return null; }
     }
 
-    public static string Write(HookMessage m) => JsonSerializer.Serialize(new Dictionary<string, string>
+    /// <summary>
+    /// Claude Code runs its status line command with a JSON object on stdin; for subscribers it holds
+    /// <c>rate_limits.five_hour</c> and <c>rate_limits.seven_day</c> (<c>used_percentage</c>, <c>resets_at</c>).
+    /// Null when there are no limits in it (an API key, or before the first answer).
+    /// </summary>
+    public static UsageLimits? LimitsFromStatusLine(string json)
     {
-        ["agent"] = m.Agent,
-        ["kind"] = m.Kind.ToString(),
-        ["session"] = m.Session,
-        ["transcript"] = m.Transcript,
-        ["project"] = m.Project,
-    });
+        try
+        {
+            using var doc = JsonDocument.Parse(json.TrimStart('﻿', ' ', '\r', '\n', '\t'));
+            if (doc.RootElement.ValueKind != JsonValueKind.Object
+                || !doc.RootElement.TryGetProperty("rate_limits", out var limits) || limits.ValueKind != JsonValueKind.Object)
+                return null;
+            var (five, fiveReset) = Window(limits, "five_hour");
+            var (week, weekReset) = Window(limits, "seven_day");
+            var result = new UsageLimits(five, fiveReset, week, weekReset);
+            return result.IsEmpty ? null : result;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private static (double? Used, long Resets) Window(JsonElement limits, string name)
+    {
+        if (!limits.TryGetProperty(name, out var w) || w.ValueKind != JsonValueKind.Object
+            || !w.TryGetProperty("used_percentage", out var used) || used.ValueKind != JsonValueKind.Number)
+            return (null, 0);
+        double pct = Math.Clamp(used.GetDouble(), 0, 100);
+        long resets = w.TryGetProperty("resets_at", out var r) && r.ValueKind == JsonValueKind.Number && r.TryGetInt64(out long at) ? at : 0;
+        return (pct, resets);
+    }
+
+    /// <summary>The line Claude Code shows under its prompt: "5 ч: 34% · неделя: 12%".</summary>
+    public static string StatusText(UsageLimits? limits)
+    {
+        if (limits is null) return "";
+        var parts = new List<string>();
+        if (limits.FiveHour is { } five) parts.Add($"5 ч: {Math.Round(five).ToString(CultureInfo.InvariantCulture)}%");
+        if (limits.Week is { } week) parts.Add($"неделя: {Math.Round(week).ToString(CultureInfo.InvariantCulture)}%");
+        return string.Join(" · ", parts);
+    }
+
+    public static string Write(HookMessage m)
+    {
+        var fields = new Dictionary<string, string>
+        {
+            ["agent"] = m.Agent,
+            ["kind"] = m.Kind.ToString(),
+            ["session"] = m.Session,
+            ["transcript"] = m.Transcript,
+            ["project"] = m.Project,
+        };
+        if (m.Limits is { } l)
+        {
+            if (l.FiveHour is { } five) fields["five"] = five.ToString("R", CultureInfo.InvariantCulture);
+            fields["fiveResets"] = l.FiveHourResets.ToString(CultureInfo.InvariantCulture);
+            if (l.Week is { } week) fields["week"] = week.ToString("R", CultureInfo.InvariantCulture);
+            fields["weekResets"] = l.WeekResets.ToString(CultureInfo.InvariantCulture);
+        }
+        return JsonSerializer.Serialize(fields);
+    }
 
     public static HookMessage? Read(string line)
     {
@@ -94,10 +157,21 @@ public static class HookProtocol
             string agent = Str(root, "agent");
             if (agent is not ("claude" or "codex")) return null;
             if (!Enum.TryParse<HookKind>(Str(root, "kind"), out var kind)) return null;
-            return new HookMessage(agent, kind, Str(root, "session"), Str(root, "transcript"), Str(root, "project"));
+            UsageLimits? limits = null;
+            if (kind == HookKind.Limits)
+            {
+                limits = new UsageLimits(Number(root, "five"), (long)(Number(root, "fiveResets") ?? 0),
+                    Number(root, "week"), (long)(Number(root, "weekResets") ?? 0));
+                if (limits.IsEmpty) return null;
+            }
+            return new HookMessage(agent, kind, Str(root, "session"), Str(root, "transcript"), Str(root, "project"), limits);
         }
         catch (JsonException) { return null; }
     }
+
+    private static double? Number(JsonElement e, string name) =>
+        double.TryParse(Str(e, name), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && double.IsFinite(v)
+            ? Math.Clamp(v, 0, name.EndsWith("Resets", StringComparison.Ordinal) ? 1e11 : 100) : null;
 
     private static string Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? Clip(v.GetString() ?? "") : "";

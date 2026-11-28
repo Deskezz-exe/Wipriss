@@ -8,7 +8,7 @@ namespace Wipriss.Core;
 /// <list type="bullet">
 /// <item><c>Скриншоты</c>: only screenshots you saved yourself;</item>
 /// <item><c>Записи</c>: screen recordings (later);</item>
-/// <item><c>Служебное</c>: encrypted notes, clipboard and reminders, settings, the error log.</item>
+/// <item><c>Служебное</c>: encrypted notes and clipboard, settings, the error log.</item>
 /// </list>
 /// The profile root is not synced by OneDrive's folder backup, unlike Documents and Pictures.
 /// The folder can be moved in settings; its place is remembered in <c>HKCU\Software\Wipriss</c>.

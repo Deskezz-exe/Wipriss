@@ -58,7 +58,7 @@ public static class HookSetup
     public static bool HasClaudeHook(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return false;
-        try { return JsonNode.Parse(json, documentOptions: ReadOptions) is JsonObject root && Ours(root).Any(); }
+        try { return JsonNode.Parse(json, documentOptions: ReadOptions) is JsonObject root && (Ours(root).Any() || StatusLineOf(root).OurCommand is not null); }
         catch (JsonException) { return false; }
     }
 
@@ -87,7 +87,35 @@ public static class HookSetup
                 ["command"] = ClaudeCommand(hookPath),
             }),
         });
+        // The status line is how Claude Code tells the usage limits. A status line of your own is never replaced.
+        if (root["statusLine"] is null)
+            root["statusLine"] = new JsonObject
+            {
+                ["type"] = "command",
+                ["command"] = StatusLineCommand(hookPath),
+                ["padding"] = 0,
+            };
         return root.ToJsonString(WriteOptions);
+    }
+
+    public static string StatusLineCommand(string hookPath) => $"\"{hookPath.Replace('\\', '/')}\" statusline";
+
+    /// <summary>Whose status line Claude Code runs: none, ours (with its command) or one of the user's own.</summary>
+    public static (bool Any, string? OurCommand) StatusLineOf(JsonObject root) =>
+        root["statusLine"] is not JsonObject line ? (false, null)
+        : line["command"] is JsonValue v && v.TryGetValue(out string? cmd) && cmd.Contains(HookFile, StringComparison.OrdinalIgnoreCase)
+            ? (true, cmd) : (true, null);
+
+    /// <summary>False when the user has a status line of their own: then Claude Code does not tell us the limits.</summary>
+    public static bool ClaudeLimitsAvailable()
+    {
+        try
+        {
+            if (!File.Exists(ClaudeSettingsFile)) return true;
+            return JsonNode.Parse(File.ReadAllText(ClaudeSettingsFile), documentOptions: ReadOptions) is not JsonObject root
+                || StatusLineOf(root) is not (true, null);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return true; }
     }
 
     public static string RemoveClaudeHook(string json)
@@ -122,6 +150,7 @@ public static class HookSetup
 
     private static void RemoveOurs(JsonObject root)
     {
+        if (StatusLineOf(root).OurCommand is not null) root.Remove("statusLine");
         foreach (var (inner, entry) in Ours(root).ToList()) inner.Remove(entry);
         if (root["hooks"] is not JsonObject hooks || hooks["Notification"] is not JsonArray list) return;
         // Tidy only what we emptied.
@@ -205,7 +234,9 @@ public static class HookSetup
         {
             if (JsonNode.Parse(json, documentOptions: ReadOptions) is not JsonObject root) return false;
             var ours = Ours(root).ToList();
-            return ours.Count == 1 && ours[0].Entry["command"]?.GetValue<string>() == ClaudeCommand(hookPath);
+            var (anyLine, ourLine) = StatusLineOf(root);
+            bool lineOk = anyLine && (ourLine is null || ourLine == StatusLineCommand(hookPath));
+            return ours.Count == 1 && ours[0].Entry["command"]?.GetValue<string>() == ClaudeCommand(hookPath) && lineOk;
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException) { return false; }
     }

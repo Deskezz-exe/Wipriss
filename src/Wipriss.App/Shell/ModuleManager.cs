@@ -25,8 +25,6 @@ internal sealed class ModuleManager : IModuleHost
 
     public Dispatcher Dispatcher { get; }
 
-    public event Action? TimeChanged;
-
     public event Action<string>? OpenRequested;
 
     /// <summary>A module was switched off.</summary>
@@ -39,8 +37,6 @@ internal sealed class ModuleManager : IModuleHost
     public IModule? Get(string id) => _active.GetValueOrDefault(id);
 
     public void OpenPanel(string moduleId) => OpenRequested?.Invoke(moduleId);
-
-    public void RaiseTimeChanged() => TimeChanged?.Invoke();
 
     public void TrimMemory() => CrashLog.RunWhenIdle(Dispatcher, MemoryTrim.Trim);
 

@@ -1,42 +1,31 @@
-using System.Globalization;
-
 namespace Wipriss.ProcessTools;
 
-/// <summary>Everything known about one program's network use today.</summary>
-public sealed record TrafficFacts
+/// <summary>Everything known about a program that holds a port open.</summary>
+public sealed record ProcessFacts
 {
-    /// <summary>Full path of the program file. Null for Store apps and for Windows' own traffic.</summary>
+    /// <summary>Full path of the program file. Null when Windows won't say.</summary>
     public string? Path { get; init; }
 
-    /// <summary>File name ("notepad.exe") or, for a Store app, its package family name.</summary>
+    /// <summary>File name, for example "notepad.exe".</summary>
     public required string FileName { get; init; }
 
-    public bool IsStoreApp { get; init; }
     public bool InWindowsFolder { get; init; }
     public FileSignature? Signature { get; init; }
 
-    public long ReceivedToday { get; init; }
-    public long SentToday { get; init; }
+    /// <summary>File name of the program that started it, if that one still runs.</summary>
+    public string? ParentName { get; init; }
 
-    /// <summary>The most it used on any single day of the past week. 0 without history.</summary>
-    public long UsualDailyMax { get; init; }
+    /// <summary>Started from a terminal, an editor or an agent: someone at this PC asked for it.</summary>
+    public bool StartedByYou { get; init; }
 
-    /// <summary>Days of the past week it used the network at all.</summary>
-    public int ActiveDays { get; init; }
+    /// <summary>The ports it waits on.</summary>
+    public IReadOnlyList<int> ListenPorts { get; init; } = [];
 
-    /// <summary>Share of its past traffic that was upload, 0..1.</summary>
-    public double UsualSentShare { get; init; }
+    /// <summary>It accepts connections from other computers, not only from this PC.</summary>
+    public bool OpenToNetwork { get; init; }
 
     /// <summary>Its connections to other computers right now.</summary>
     public IReadOnlyList<ConnectionEntry> Connections { get; init; } = [];
-
-    /// <summary>CPU share like Task Manager (100 = all cores busy). Null when not measured.</summary>
-    public double? CpuPercent { get; init; }
-
-    /// <summary>File name of the program that started it, if it is running.</summary>
-    public string? ParentName { get; init; }
-
-    public long TotalToday => ReceivedToday + SentToday;
 }
 
 /// <summary>One reason, with how much it adds to suspicion (negative means it adds trust).</summary>
@@ -55,27 +44,26 @@ public sealed record Verdict(int Score, IReadOnlyList<Finding> Findings)
 }
 
 /// <summary>
-/// Decides whether a program's network use looks wrong. Every sign adds points with a reason in plain words;
-/// a valid signature or a Store install takes points away. Nothing here is a verdict of "virus":
-/// it is a list of things a careful person would want to look at.
+/// Decides whether a program that opened a port looks wrong. Every sign adds points with a reason in plain words;
+/// a valid signature or a start from your own terminal takes points away. Nothing here is a verdict of "virus":
+/// it is a list of things a careful person would want to look at. Only strong signs reach "suspicious", so an
+/// ordinary dev server or a game launcher stays quiet.
 /// </summary>
-public static class TrafficCheck
+public static class ProcessCheck
 {
-    private const long MB = 1024 * 1024;
-
-    // Programs that have no business moving lots of data. (Paint is left out: it has online AI features.)
+    // Programs that have no business opening ports.
     private static readonly Dictionary<string, string> OfflineApps = new(StringComparer.OrdinalIgnoreCase)
     {
         ["notepad.exe"] = "Блокнот",
-        ["Microsoft.WindowsNotepad"] = "Блокнот",
         ["calc.exe"] = "Калькулятор",
         ["CalculatorApp.exe"] = "Калькулятор",
-        ["Microsoft.WindowsCalculator"] = "Калькулятор",
         ["wordpad.exe"] = "WordPad",
         ["write.exe"] = "WordPad",
+        ["mspaint.exe"] = "Paint",
         ["charmap.exe"] = "Таблица символов",
         ["osk.exe"] = "Экранная клавиатура",
         ["magnify.exe"] = "Лупа",
+        ["SnippingTool.exe"] = "Ножницы",
     };
 
     // Core Windows programs that malware likes to borrow names from.
@@ -85,10 +73,11 @@ public static class TrafficCheck
         "taskhostw", "rundll32", "dllhost", "runtimebroker", "conhost", "ctfmon", "sihost", "dwm",
     ];
 
-    // Windows tools that are often abused to download or run malware ("living off the land").
+    // Windows tools that are often abused to run malware ("living off the land"). None of them should be a server.
     private static readonly HashSet<string> AbusedTools = new(StringComparer.OrdinalIgnoreCase)
     {
         "mshta.exe", "certutil.exe", "bitsadmin.exe", "regsvr32.exe", "rundll32.exe", "wscript.exe", "cscript.exe",
+        "msbuild.exe", "installutil.exe", "regasm.exe", "regsvcs.exe",
     };
 
     private static readonly HashSet<string> ScriptHosts = new(StringComparer.OrdinalIgnoreCase)
@@ -108,7 +97,10 @@ public static class TrafficCheck
     private static readonly HashSet<int> TorPorts = [9001, 9030, 9050, 9051, 9150];
     private static readonly HashSet<int> IrcPorts = [6667, 6697];
 
-    public static Verdict Evaluate(TrafficFacts f, FolderHints? folders = null)
+    // Ports that remote-control tools wait on by default.
+    private static readonly HashSet<int> BackdoorPorts = [1337, 4444, 5554, 12345, 31337, 54321];
+
+    public static Verdict Evaluate(ProcessFacts f, FolderHints? folders = null)
     {
         folders ??= FolderHints.Current;
         var findings = new List<Finding>();
@@ -116,12 +108,10 @@ public static class TrafficCheck
         string stem = System.IO.Path.GetFileNameWithoutExtension(name).ToLowerInvariant();
 
         // Who it is
-        string? offlineKey = OfflineApps.Keys.FirstOrDefault(k => name.Equals(k, StringComparison.OrdinalIgnoreCase)
-            || (f.IsStoreApp && f.FileName.StartsWith(k + "_", StringComparison.OrdinalIgnoreCase)));
-        if (offlineKey is not null && f.TotalToday >= 20 * MB)
-            findings.Add(new(5, $"«{OfflineApps[offlineKey]}» обычно почти не пользуется сетью, а сегодня {Bytes(f.TotalToday)}"));
+        if (OfflineApps.TryGetValue(name, out var offline))
+            findings.Add(new(5, $"«{offline}» не работает с сетью, а тут открыл порт"));
 
-        if (!f.IsStoreApp && f.Path is not null && !f.InWindowsFolder)
+        if (f.Path is not null && !f.InWindowsFolder)
         {
             if (WindowsNames.Contains(stem))
                 findings.Add(new(5, $"Называется как файл Windows ({name}), но лежит не в папке Windows"));
@@ -137,48 +127,35 @@ public static class TrafficCheck
             case SignatureState.Signed:
                 findings.Add(new(-2, f.Signature.Publisher is { } p ? $"Подписан: {p}" : "Есть цифровая подпись"));
                 break;
-            case SignatureState.Unsigned when !f.InWindowsFolder && !f.IsStoreApp:
-                findings.Add(new(2, "Нет цифровой подписи"));
+            case SignatureState.Unsigned when !f.InWindowsFolder:
+                findings.Add(new(1, "Нет цифровой подписи"));
                 break;
             case SignatureState.Broken:
                 findings.Add(new(4, "Подпись не сходится: файл изменили после подписания"));
                 break;
         }
 
-        if (f.IsStoreApp) findings.Add(new(-2, "Установлен из Microsoft Store"));
+        if (f.StartedByYou) findings.Add(new(-1, "Запущен из терминала, редактора или агентом"));
 
-        if (AbusedTools.Contains(name) && (f.TotalToday >= MB || f.Connections.Count > 0))
-            findings.Add(new(3, $"Системная утилита {name} ходит в интернет: так часто скачивают вирусы"));
-        else if (stem is "powershell" or "pwsh" && f.TotalToday >= 200 * MB)
-            findings.Add(new(2, $"PowerShell передал {Bytes(f.TotalToday)}"));
+        if (AbusedTools.Contains(name))
+            findings.Add(new(5, $"Системная утилита {name} открыла порт: так часто действуют вирусы"));
 
         if (f.ParentName is { } parent && DocumentApps.Contains(parent) && ScriptHosts.Contains(name))
             findings.Add(new(3, $"Запущен из {parent}: так часто действуют вредоносные документы"));
 
         // What it does
-        if (f.ActiveDays >= 2 && f.UsualDailyMax > 0 && f.TotalToday >= 100 * MB && f.TotalToday > 5 * f.UsualDailyMax)
-            findings.Add(new(2, $"Сегодня {Bytes(f.TotalToday)}, а обычно не больше {Bytes(f.UsualDailyMax)} в день"));
-        else if (f.ActiveDays == 0 && f.TotalToday >= 200 * MB)
-            findings.Add(new(1, $"Всю прошлую неделю не выходил в сеть, а сегодня {Bytes(f.TotalToday)}"));
+        if (f.ListenPorts.FirstOrDefault(BackdoorPorts.Contains) is > 0 and var backdoor)
+            findings.Add(new(2, $"Порт {backdoor}: его по умолчанию открывают программы удалённого управления"));
 
-        if (f.SentToday >= 100 * MB && f.SentToday >= 3 * f.ReceivedToday && (f.ActiveDays == 0 || f.UsualSentShare < 0.5))
-            findings.Add(new(2, $"Отправил {Bytes(f.SentToday)}, а получил только {Bytes(f.ReceivedToday)}"));
+        if (f.OpenToNetwork && f.Signature?.State != SignatureState.Signed && !f.StartedByYou)
+            findings.Add(new(1, "Принимает подключения из сети, а не только с этого ПК"));
 
         if (f.Connections.FirstOrDefault(c => MiningPorts.Contains(c.RemotePort)) is { } mining)
-        {
             findings.Add(new(3, $"Соединение с портом {mining.RemotePort}: через такие порты работают майнинг-пулы"));
-            if (f.CpuPercent >= 30)
-                findings.Add(new(2, $"И при этом грузит процессор на {f.CpuPercent.Value.ToString("0", CultureInfo.InvariantCulture)} %"));
-        }
-
         if (f.Connections.FirstOrDefault(c => TorPorts.Contains(c.RemotePort)) is { } tor)
             findings.Add(new(2, $"Соединение с портом {tor.RemotePort}, это сеть Tor"));
         if (f.Connections.FirstOrDefault(c => IrcPorts.Contains(c.RemotePort)) is { } irc)
             findings.Add(new(2, $"Соединение с портом {irc.RemotePort}, это IRC: через него часто управляют заражёнными компьютерами"));
-
-        int addresses = f.Connections.Select(c => c.RemoteAddress).Distinct().Count();
-        if (addresses >= 60 && f.Signature?.State != SignatureState.Signed && !f.IsStoreApp)
-            findings.Add(new(2, $"Связан сразу с {addresses} адресами"));
 
         return new Verdict(findings.Sum(x => x.Weight), findings);
     }
@@ -197,14 +174,6 @@ public static class TrafficCheck
         for (int i = 0; i < longer.Length; i++)
             if (longer.Remove(i, 1) == shorter) return true;
         return false;
-    }
-
-    public static string Bytes(long bytes)
-    {
-        var ru = CultureInfo.GetCultureInfo("ru-RU");
-        if (bytes < MB) return $"{Math.Max(1, bytes / 1024)} КБ";
-        double mb = bytes / (double)MB;
-        return mb < 1000 ? $"{mb:0} МБ" : (mb / 1024).ToString("0.0", ru) + " ГБ";
     }
 }
 

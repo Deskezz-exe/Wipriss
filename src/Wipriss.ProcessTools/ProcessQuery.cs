@@ -62,6 +62,99 @@ public static class ProcessQuery
         return null;
     }
 
+    /// <summary>
+    /// The folder the process works in ("npm run dev" started in a project: the project's folder), or null.
+    /// Read from the process's own parameter block, read-only; only for 64-bit processes of this user.
+    /// </summary>
+    public static string? CurrentDirectory(int pid)
+    {
+        if (!Environment.Is64BitProcess) return null;
+        using var handle = Open(pid, PROCESS_QUERY_INFORMATION | PROCESS_VM_READ);
+        if (handle.IsInvalid) return null;
+        // A 32-bit process keeps its parameters in its own 32-bit layout: skip it rather than guess.
+        if (!IsWow64Process(handle, out bool wow64) || wow64) return null;
+
+        var info = new ProcessBasicInformation();
+        if (NtQueryInformationProcess(handle, ProcessBasicInformationClass, ref info, Marshal.SizeOf<ProcessBasicInformation>(), out _) < 0
+            || info.PebBaseAddress == IntPtr.Zero)
+            return null;
+
+        // PEB.ProcessParameters at 0x20; RTL_USER_PROCESS_PARAMETERS.CurrentDirectory.DosPath at 0x38 (x64).
+        if (!ReadPointer(handle, info.PebBaseAddress + 0x20, out IntPtr parameters) || parameters == IntPtr.Zero) return null;
+        var text = new byte[16];
+        if (!ReadProcessMemory(handle, parameters + 0x38, text, text.Length, out nint got) || got != text.Length) return null;
+        int length = BitConverter.ToUInt16(text, 0);
+        IntPtr buffer = (IntPtr)BitConverter.ToInt64(text, 8);
+        if (length is 0 or > 2 * 1024 || (length & 1) != 0 || buffer == IntPtr.Zero) return null;
+
+        var chars = new byte[length];
+        if (!ReadProcessMemory(handle, buffer, chars, length, out got) || got != length) return null;
+        string path = System.Text.Encoding.Unicode.GetString(chars).TrimEnd('\\');
+        return Path.IsPathFullyQualified(path + "\\") ? path : null;
+    }
+
+    /// <summary>
+    /// The first of these variable names set in the process's environment ("CLAUDECODE": started by Claude Code;
+    /// children inherit it, so it holds even when the shell in between is gone), or null. Only names are looked at:
+    /// the values (which may hold tokens) are not kept, logged or returned. 64-bit processes of this user only.
+    /// </summary>
+    public static string? EnvironmentName(int pid, IReadOnlyList<string> names)
+    {
+        if (!Environment.Is64BitProcess) return null;
+        using var handle = Open(pid, PROCESS_QUERY_INFORMATION | PROCESS_VM_READ);
+        if (handle.IsInvalid || !IsWow64Process(handle, out bool wow64) || wow64) return null;
+
+        var info = new ProcessBasicInformation();
+        if (NtQueryInformationProcess(handle, ProcessBasicInformationClass, ref info, Marshal.SizeOf<ProcessBasicInformation>(), out _) < 0
+            || info.PebBaseAddress == IntPtr.Zero)
+            return null;
+        // RTL_USER_PROCESS_PARAMETERS (x64): Environment at 0x80, EnvironmentSize at 0x3F0 (Windows 10 and later).
+        if (!ReadPointer(handle, info.PebBaseAddress + 0x20, out IntPtr parameters) || parameters == IntPtr.Zero) return null;
+        if (!ReadPointer(handle, parameters + 0x80, out IntPtr block) || block == IntPtr.Zero) return null;
+        if (!ReadPointer(handle, parameters + 0x3F0, out IntPtr sizeValue)) return null;
+        long size = sizeValue.ToInt64();
+        if (size is <= 0 or > 512 * 1024) return null;
+
+        var bytes = new byte[size];
+        if (!ReadProcessMemory(handle, block, bytes, (nint)size, out nint got) || got <= 0) return null;
+        string env = System.Text.Encoding.Unicode.GetString(bytes, 0, (int)got & ~1);
+        foreach (string name in names)
+            if (env.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase) || env.Contains("\0" + name + "=", StringComparison.OrdinalIgnoreCase))
+                return name;
+        return null;
+    }
+
+    private static bool ReadPointer(SafeProcessHandle handle, IntPtr at, out IntPtr value)
+    {
+        var bytes = new byte[8];
+        bool ok = ReadProcessMemory(handle, at, bytes, 8, out nint got) && got == 8;
+        value = ok ? (IntPtr)BitConverter.ToInt64(bytes, 0) : IntPtr.Zero;
+        return ok;
+    }
+
+    private const int PROCESS_QUERY_INFORMATION = 0x0400, PROCESS_VM_READ = 0x0010;
+    private const int ProcessBasicInformationClass = 0;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ProcessBasicInformation
+    {
+        public IntPtr ExitStatus;
+        public IntPtr PebBaseAddress;
+        public IntPtr AffinityMask;
+        public IntPtr BasePriority;
+        public IntPtr UniqueProcessId;
+        public IntPtr InheritedFromUniqueProcessId;
+    }
+
+    [DllImport("ntdll.dll", EntryPoint = "NtQueryInformationProcess")]
+    private static extern int NtQueryInformationProcess(SafeProcessHandle process, int infoClass, ref ProcessBasicInformation info, int length, out int returnLength);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool ReadProcessMemory(SafeProcessHandle process, IntPtr address, byte[] buffer, nint size, out nint read);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool IsWow64Process(SafeProcessHandle process, out bool wow64);
+
     internal static SafeProcessHandle Open(int pid, int access) => OpenProcess(access, false, pid);
 
     /// <summary>True if the handle still points at the process that started at this time.</summary>

@@ -109,20 +109,18 @@
                         <ColumnDefinition x:Name="GapColumn" Width="16" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
+                    <!-- Two rows, so the cards side by side are equally tall: the to-do list and the music on top,
+                         the timer and the agents under them -->
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition x:Name="HomeGap" Height="12" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
-                    <!-- Left: the to-do list (a fixed height, it scrolls inside) and the timer under it -->
-                    <StackPanel x:Name="SideColumn">
-                        <ContentControl x:Name="SideMiddleCard" Focusable="False" />
-                        <ContentControl x:Name="SideTopCard" Focusable="False" Margin="0,12,0,0" />
-                    </StackPanel>
+                    <ContentControl x:Name="SideMiddleCard" Focusable="False" VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch" />
+                    <ContentControl x:Name="SideTopCard" Grid.Row="2" Focusable="False" VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch" />
 
-                    <!-- Right: music and video (fills the height), the agents under it -->
-                    <Grid x:Name="RightColumn" Grid.Column="2">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Grid x:Name="MainHost" MinHeight="210">
+                        <Grid x:Name="MainHost" Grid.Column="2" MinHeight="210">
                             <!-- Nothing plays: the time and date -->
                             <Border x:Name="EmptyMain" Background="{StaticResource TileBrush}" BorderBrush="{StaticResource DividerBrush}"
                                     BorderThickness="1" CornerRadius="18">
@@ -134,8 +132,7 @@
                             </Border>
                             <ContentControl x:Name="MainCard" Focusable="False" VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch" />
                         </Grid>
-                        <ContentControl x:Name="SideCard" Grid.Row="1" Focusable="False" Margin="0,12,0,0" />
-                    </Grid>
+                    <ContentControl x:Name="SideCard" Grid.Row="2" Grid.Column="2" Focusable="False" VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch" />
                 </Grid>
 
                 <!-- A dock tab that opens right here (the clipboard and notes): its modules' parts side by side,

@@ -160,13 +160,6 @@
           "Wipriss.Core": "[0.1.0, )"
         }
       },
-      "wipriss.modules.network": {
-        "type": "Project",
-        "dependencies": {
-          "Wipriss.Core": "[0.1.0, )",
-          "Wipriss.ProcessTools": "[0.1.0, )"
-        }
-      },
       "wipriss.modules.notes": {
         "type": "Project",
         "dependencies": {
@@ -178,12 +171,6 @@
         "dependencies": {
           "Wipriss.Core": "[0.1.0, )",
           "Wipriss.ProcessTools": "[0.1.0, )"
-        }
-      },
-      "wipriss.modules.reminders": {
-        "type": "Project",
-        "dependencies": {
-          "Wipriss.Core": "[0.1.0, )"
         }
       },
       "wipriss.modules.tables": {

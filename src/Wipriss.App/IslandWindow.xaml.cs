@@ -177,8 +177,6 @@ public partial class IslandWindow : Window
     {
         if (msg is Native.WM_DISPLAYCHANGE or Native.WM_DPICHANGED)
             Dispatcher.BeginInvoke(PlaceAtTop);
-        else if (msg == Native.WM_TIMECHANGE)
-            _modules.RaiseTimeChanged();
         else if (msg == Native.WM_HOTKEY && HotkeyHandler?.Invoke((int)wParam) == true)
             handled = true;
         return IntPtr.Zero;
@@ -499,17 +497,16 @@ public partial class IslandWindow : Window
 
         // Nothing plays: the time and date take the big place.
         EmptyMain.Visibility = MainCard.Content is null ? Visibility.Visible : Visibility.Collapsed;
-        // The left column: the to-do list, the timer under it; a gap only between shown ones.
-        bool todo = SideMiddleCard.Content is not null, timer = SideTopCard.Content is not null;
+        // Top row: the to-do list and the music; bottom row: the timer and the agents. Cards in a row are equally tall.
+        bool todo = SideMiddleCard.Content is not null, timer = SideTopCard.Content is not null, agents = SideCard.Content is not null;
         SideMiddleCard.Visibility = todo ? Visibility.Visible : Visibility.Collapsed;
         SideTopCard.Visibility = timer ? Visibility.Visible : Visibility.Collapsed;
-        SideTopCard.Margin = new Thickness(0, todo ? 12 : 0, 0, 0);
-        SideCard.Visibility = SideCard.Content is not null ? Visibility.Visible : Visibility.Collapsed;
+        SideCard.Visibility = agents ? Visibility.Visible : Visibility.Collapsed;
+        HomeGap.Height = new GridLength(timer || agents ? 12 : 0);
         // No left column at all: the right one takes the whole width.
         bool left = todo || timer;
-        SideColumn.Visibility = left ? Visibility.Visible : Visibility.Collapsed;
-        Grid.SetColumn(RightColumn, left ? 2 : 0);
-        Grid.SetColumnSpan(RightColumn, left ? 1 : 3);
+        GapColumn.Width = new GridLength(left ? 16 : 0);
+        LeftColumn.Width = new GridLength(left ? 420 : 0);
 
         // The figures are built once per opening: rebuilding them would restart their readings.
         if (StatusHost.Content is not null || DeviceHost.Content is not null) return;

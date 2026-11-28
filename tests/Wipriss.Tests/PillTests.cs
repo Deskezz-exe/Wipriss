@@ -148,15 +148,60 @@ public class HookSetupTests
         Assert.True(HookSetup.HasClaudeHook(added));
         Assert.Contains("my-notify.sh", added);
         Assert.Contains("\"D:/Apps/Wipriss/Wipriss.AgentHook.exe\" claude", added.Replace("\\\"", "\""));
-        // Adding twice keeps one copy.
+        Assert.Contains("\"D:/Apps/Wipriss/Wipriss.AgentHook.exe\" statusline", added.Replace("\\\"", "\""));
+        Assert.True(HookSetup.ClaudeHookIsCurrent(added, Hook));
+        // Adding twice keeps one copy of each: the hook and the status line.
         string twice = HookSetup.AddClaudeHook(added, Hook);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(twice, "AgentHook"));
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(twice, "AgentHook").Count);
 
         string removed = HookSetup.RemoveClaudeHook(twice);
         Assert.False(HookSetup.HasClaudeHook(removed));
+        Assert.DoesNotContain("statusLine", removed);
         Assert.Contains("my-notify.sh", removed);
         Assert.Contains("beep", removed);
         Assert.Contains("opus", removed);
+    }
+
+    [Fact]
+    public void Users_own_status_line_is_never_replaced()
+    {
+        const string original = """{ "statusLine": { "type": "command", "command": "my-line.sh" } }""";
+        string added = HookSetup.AddClaudeHook(original, Hook);
+        Assert.Contains("my-line.sh", added);
+        Assert.DoesNotContain("statusline", added);
+        Assert.True(HookSetup.ClaudeHookIsCurrent(added, Hook));
+        Assert.Contains("my-line.sh", HookSetup.RemoveClaudeHook(added));
+    }
+
+    [Fact]
+    public void Limits_come_from_the_status_line_and_survive_the_pipe()
+    {
+        const string json = """
+            { "model": { "display_name": "Opus" },
+              "rate_limits": { "five_hour": { "used_percentage": 34.4, "resets_at": 1795000000 },
+                               "seven_day": { "used_percentage": 12, "resets_at": 1795500000 } } }
+            """;
+        var limits = HookProtocol.LimitsFromStatusLine(json);
+        Assert.Equal(new UsageLimits(34.4, 1795000000, 12, 1795500000), limits);
+        Assert.Equal("5 ч: 34% · неделя: 12%", HookProtocol.StatusText(limits));
+
+        var back = HookProtocol.Read(HookProtocol.Write(new HookMessage("claude", HookKind.Limits, "", "", "", limits)));
+        Assert.Equal(HookKind.Limits, back!.Kind);
+        Assert.Equal(limits, back.Limits);
+
+        Assert.Null(HookProtocol.LimitsFromStatusLine("""{ "model": { "display_name": "Opus" } }"""));
+        Assert.Null(HookProtocol.LimitsFromStatusLine("not json"));
+        Assert.Equal("", HookProtocol.StatusText(null));
+    }
+
+    [Fact]
+    public void A_window_past_its_reset_reads_as_unknown()
+    {
+        var now = new DateTime(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);
+        long future = new DateTimeOffset(now.AddHours(2)).ToUnixTimeSeconds(), past = new DateTimeOffset(now.AddHours(-1)).ToUnixTimeSeconds();
+        Assert.Equal(40, UsageStore.Window(40, future, now).Used);
+        Assert.Null(UsageStore.Window(40, past, now).Used);
+        Assert.Null(UsageStore.Window(null, future, now).Used);
     }
 
     [Fact]
