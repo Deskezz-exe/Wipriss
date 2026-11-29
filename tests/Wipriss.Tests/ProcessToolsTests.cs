@@ -216,7 +216,11 @@ public class LiveProcessTests
             var report = ProcessStopper.StopAll(tree.Select(p => p.Ref));
             Assert.True(report.AllDone);
             Assert.True(shell.WaitForExit(5000));
-            Assert.DoesNotContain(ProcessSnapshot.Take(), p => p.Pid == child.Pid && p.CreateTime == child.CreateTime);
+
+            // TerminateProcess only starts the end of a process: the child may need a moment to leave the list.
+            bool ChildIsListed() => ProcessSnapshot.Take().Any(p => p.Pid == child.Pid && p.CreateTime == child.CreateTime);
+            for (int i = 0; i < 250 && ChildIsListed(); i++) Thread.Sleep(20);
+            Assert.False(ChildIsListed());
         }
         finally
         {
