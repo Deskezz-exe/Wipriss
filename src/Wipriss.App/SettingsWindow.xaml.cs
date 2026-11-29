@@ -221,33 +221,6 @@ public partial class SettingsWindow : Window
         catch (Exception ex) { CrashLog.Write(ex); }
     }
 
-    private void BuildAbout()
-    {
-        Header("О программе", null);
-        var card = Card();
-        card.Children.Add(Padded(new TextBlock
-        {
-            Text = "Wipriss — островок вверху экрана: работа Claude, музыка, заметки, скриншоты и мелкие утилиты в одном месте. Без рекламы и слежки, бесплатно, открытый код (MIT).",
-            TextWrapping = TextWrapping.Wrap, LineHeight = 19,
-        }));
-        Section(null, card);
-
-        var privacy = Card();
-        privacy.Children.Add(Padded(new TextBlock
-        {
-            Text = "Wipriss ничего не отправляет о вас: нет рекламы, аналитики и телеметрии. В интернет он ходит только "
-                + "по вашей кнопке, чтобы скачать модель голоса (файлы сверяются по SHA-256). Заметки, буфер обмена и "
-                + "настройки лежат в папке Wipriss и зашифрованы Windows: прочитать их можно только под вашей учётной записью.",
-            TextWrapping = TextWrapping.Wrap, LineHeight = 19,
-        }));
-        Section("Приватность", privacy);
-
-        var exit = Button("Выйти из Wipriss", "PlainButton", () => ExitRequested?.Invoke());
-        exit.HorizontalAlignment = HorizontalAlignment.Left;
-        exit.Margin = new Thickness(0, 18, 0, 0);
-        Page.Children.Add(exit);
-    }
-
     // ---- Hotkey recorder ----
 
     private FrameworkElement HotkeyRow(string moduleId, string title)
