@@ -1,80 +1,161 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo/wipriss.svg">
-    <img src="assets/logo/wipriss-dark.svg" alt="Wipriss logo" width="120">
+    <img src="assets/logo/wipriss-dark.svg" alt="Wipriss" width="96">
   </picture>
 </p>
 
 <h1 align="center">Wipriss</h1>
 
-<p align="center">One tiny, fast island at the top of your Windows screen with the everyday tools you need.</p>
+<p align="center">
+  <b>An island at the top of your Windows screen.<br>A dozen small utilities in one place.</b>
+</p>
 
 <p align="center">
-  <a href="https://github.com/Deskezz-exe/Wipriss/releases/latest"><b>Download for Windows 10 and 11</b></a>
+  <a href="https://github.com/Deskezz-exe/Wipriss/releases/latest"><img src="https://img.shields.io/github/v/release/Deskezz-exe/Wipriss?style=flat-square&label=version&color=2f2f35" alt="Version"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2f2f35?style=flat-square" alt="Windows 10 and 11">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2f2f35?style=flat-square" alt="MIT"></a>
+  <a href="https://github.com/Deskezz-exe/Wipriss/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Deskezz-exe/Wipriss/ci.yml?style=flat-square&label=tests" alt="Tests"></a>
+</p>
+
+<h3 align="center">
+  <a href="https://github.com/Deskezz-exe/Wipriss/releases/latest">⬇️ Download</a>
+  &nbsp;·&nbsp;
+  <a href="README.ru.md">🇷🇺 На русском</a>
+</h3>
+
+<p align="center">
+  <img src="assets/readme/home.png" alt="The open Wipriss island: tasks, clock, timer, Claude Code and Codex" width="860">
+</p>
+
+It stays a small pill until you point at it. The interface is in Russian for now.
+
+<p align="center">
+  <img src="assets/readme/pill.png" alt="The closed island" width="620">
+</p>
+
+## What it can do
+
+| | | |
+|---|---|---|
+| 📸 **Screenshots** | Area, whole screen, or a whole page with scrolling. Editor inside. | <kbd>PrtSc</kbd> |
+| 📊 **Tables** | Open, search, edit and save XLSX and CSV without Excel. Also reads XLS, XLSB, ODS. | |
+| 🎙️ **Voice typing** | Speak, and the text appears at the cursor. Works offline. | |
+| 📋 **Clipboard** | The last 20 copies, pin the ones you need. Skips what password managers mark as secret. | |
+| 📝 **Notes** | Write a thought down without leaving what you do. | <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> |
+| ✅ **Tasks and timer** | Always at hand on the home screen. | |
+| 🖼️ **Image converter** | Format, size, file weight, background removal. | |
+| 🎵 **Now playing** | What plays in any app, with controls. | |
+| 🤖 **AI agents** | What Claude Code and Codex are doing and when they wait for you. | |
+| 🔌 **Ports** | Which program holds a port, who started it, and a stop button. | |
+| 🧹 **Cleaning** | Junk, programs and their leftovers. Deletes only what you confirmed. | |
+| 🔋 **Load and battery** | CPU, GPU, memory, network, charge of mice and headphones. | |
+
+Every module has its own switch. What you turn off is not loaded.
+
+<p align="center">
+  <img src="assets/readme/table.png" alt="A table in Wipriss" width="860">
 </p>
 
 ## Install
 
-**One file.** Take `Wipriss-Setup-x.y.z.exe` from the [latest release](https://github.com/Deskezz-exe/Wipriss/releases/latest) and run it. No admin rights, nothing else to install: .NET is inside.
+1. Download `Wipriss-Setup` from the [latest release](https://github.com/Deskezz-exe/Wipriss/releases/latest).
+2. Run it. No admin rights, nothing else to install.
+3. Point at the island at the top of the screen.
 
-The installer is not signed yet, so Windows may show "Windows protected your PC". Press **More info**, then **Run anyway**. Every release is built by GitHub Actions from this source and comes with a SHA-256 and a build attestation, so you can check it yourself.
+<details>
+<summary><b>Windows says "Windows protected your PC". What now?</b></summary>
+<br>
 
-**Or one command.** It downloads the same installer, checks its SHA-256 and opens it (PowerShell):
+The installer is not signed yet, and Windows does not know new files. Press **More info**, then **Run anyway**.
+
+You can check the file yourself: every release is built by GitHub Actions from this code and comes with a SHA-256 and a build attestation.
+
+```powershell
+gh attestation verify Wipriss-Setup-0.1.0.exe --repo Deskezz-exe/Wipriss
+```
+
+</details>
+
+<details>
+<summary><b>Install with one command</b></summary>
+<br>
+
+Downloads the same installer, checks its SHA-256 and opens it. Usually without the warning.
 
 ```powershell
 irm https://raw.githubusercontent.com/Deskezz-exe/Wipriss/main/install.ps1 | iex
 ```
 
-**Updates.** Wipriss asks GitHub once a day whether there is a new version (you can turn this off) and installs it only when you say yes. The file is checked by SHA-256 before it runs.
+</details>
 
-**Uninstall** in Windows Settings like any other program. It takes itself out of autostart, Explorer's menu and the agents' settings, and asks whether to delete your notes and settings too.
+<details>
+<summary><b>Updates, data, uninstall</b></summary>
+<br>
 
-Windows only for now.
+- **Updates.** Once a day Wipriss asks GitHub for a new version (can be turned off) and installs it only when you say yes.
+- **Data.** Everything is in `%USERPROFILE%\Wipriss`. Notes, clipboard and tasks are encrypted for your Windows account.
+- **Uninstall.** Windows Settings → Apps. Wipriss removes its traces and asks about your notes; saved screenshots stay.
+- **From a shortcut.** `Wipriss.exe --open clipboard` (or `ports`, `cleaner`) opens a module directly.
 
-## Why
+</details>
 
-I got tired of installing a dozen separate utilities, so I'm building one place for the tools I use every day. I made it for myself and I'm sharing it with anyone who finds it useful.
+## Light and private
 
-Wipriss is built with the help of AI (Claude Code).
+- **Light.** About 26 MB in Task Manager and 0.1% CPU at idle, measured on my PC. Heavy work runs in separate processes that exit when done.
+- **No ads, no accounts, no telemetry.** Wipriss goes online only to check for updates and to download what you asked for.
+- **Voice stays on your PC.** Speech is recognized locally, the microphone is on only while you record.
+- **Open code.** How it protects you: [SECURITY.md](SECURITY.md).
 
-## Principles
+## Please read before you use it
 
-- **Fast and light.** Uses almost no memory and 0% CPU when idle, so it runs fine on weak PCs. Heavy work runs in separate processes that exit when done.
-- **Private.** No telemetry, no accounts. Your data stays on your PC and is encrypted. See [SECURITY.md](SECURITY.md).
-- **Modular.** Turn any module off and it isn't loaded at all. New modules plug in without touching the core.
-
-## Modules
-
-| Module | What it does | Status |
-|---|---|---|
-| Home screen | To-do list, timer, now playing (any app), what Claude Code and Codex are doing, and Claude's 5-hour and weekly usage limits. | ✅ ready |
-| Notes | Quick notes that survive crashes and reboots. Encrypted on disk. | ✅ ready |
-| Clipboard history | Last 20 copies with pinning, skips password-manager content. Encrypted on disk. | ✅ ready |
-| Ports | The ports your own programs and agents opened, as `localhost:5173 · project · who started it` (you, Claude Code, Codex), with a stop button for the whole process tree. Windows and services never show up. Anything odd (Notepad holding a port, an unsigned file from Temp, a fake `svchost.exe`, a link to a mining pool) goes on top with plain reasons. | ✅ ready |
-| Screenshots | PrtSc freezes the screen: drag an area or click a window, take the whole screen, or scroll: the page scrolls by itself and is glued into one tall picture. The shot goes straight to the clipboard and never into clipboard history; a small card offers an editor (pen, marker, arrow, frame, blur for private details, crop, size). Nothing is written to disk unless you press Save. | ✅ ready |
-| Image converter | Format, size, target file size, background removal. Drop pictures on the island or use Explorer's menu. | ✅ ready |
-| Tables | XLSX, XLS, ODS, CSV and TSV in their own dark window: search, sort, edit, formatting. Opens from Explorer's menu. | ✅ ready |
-| Voice typing | Press a key, speak, the text appears at the cursor. Runs fully offline. | ✅ ready |
-| Cleaner | Junk and leftovers of uninstalled programs, with colors and reasons; nothing is deleted without your confirmation. | ✅ ready |
-
-Tip: `Wipriss.exe --open clipboard` (or `ports`, `cleaner`) opens a module directly. Put it in a shortcut with a hotkey for one-key access.
-
-## One folder
-
-Everything Wipriss keeps is in one place, `%USERPROFILE%\Wipriss` by default (you can move it in settings):
-
-- `Скриншоты` (screenshots): only the ones you saved;
-- `Служебное` (internal): notes, clipboard history, to-do list and settings, encrypted with Windows DPAPI.
+> [!WARNING]
+> **I made Wipriss for myself, with the help of AI (Claude Code), and I am sharing it as it is.**
+>
+> - I give no guarantees and take no responsibility for anything: lost data, deleted files, broken settings or programs, or any other damage.
+> - **You use it at your own risk.**
+> - Be careful with cleaning, removing programs and stopping processes: read the list before you confirm.
+> - Keep copies of what matters to you.
+>
+> The code is open, so you can look inside first. The legal text is in the [MIT license](LICENSE).
 
 ## Thanks
 
-Wipriss stands on the shoulders of these open-source projects. Their ideas shaped it. Any code taken from them keeps its original copyright and license and is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Wipriss would not exist without other people's work. Full list with license texts: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-- [nabyscape](https://github.com/BillyNabil/nabyscape) by BillyNabil: a dynamic-island dock for Windows (MIT).
-- [Filee](https://github.com/KnifeLemon/Filee) by Myeonggu Kim (KnifeLemon): a drag-and-drop file converter (MIT).
-- [OpenScreen](https://github.com/getopenscreen/openscreen) by the OpenScreen contributors: screen recording and demo editing (MIT).
-- [SuperDictate](https://github.com/shlgd/SuperDictate) by shlgd: local voice dictation for macOS (MIT).
+**Code we took**
 
-## License
+| From | Author | What is used |
+|---|---|---|
+| [Filee](https://github.com/KnifeLemon/Filee) | Myeonggu Kim (KnifeLemon), MIT | Removal of a plain background, the Windows 11 Explorer menu and the script that builds it |
+| [HaloBattery](https://github.com/HeyOkay/HaloBattery) | HaloBattery authors, MIT | How mice, keyboards and headsets report their charge, rewritten in C# |
+| [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) | Microsoft, MIT | Line icons of the pill |
 
-[MIT](LICENSE). Provided "as is", without warranty. Always review what the cleaner shows before deleting anything.
+**Ideas we were inspired by**
+
+| From | Author | Idea |
+|---|---|---|
+| [nabyscape](https://github.com/BillyNabil/nabyscape) | BillyNabil, MIT | The island itself: a dynamic-island dock for Windows |
+| [Filee](https://github.com/KnifeLemon/Filee) | Myeonggu Kim (KnifeLemon), MIT | Drop files in and get them converted |
+| [SuperDictate](https://github.com/shlgd/SuperDictate) | shlgd, MIT | Voice typing that runs on your own computer |
+| [OpenScreen](https://github.com/getopenscreen/openscreen) | OpenScreen contributors, MIT | Screen recording (planned) |
+| [ShareX](https://github.com/ShareX/ShareX), [BleachBit](https://github.com/bleachbit/bleachbit) | their contributors, GPL | Screenshots and cleaning. Ideas only, no code |
+
+**Libraries and models**
+
+| | Author |
+|---|---|
+| [.NET and WPF](https://github.com/dotnet/wpf) | Microsoft, .NET Foundation |
+| [Magick.NET](https://github.com/dlemstra/Magick.NET) and [ImageMagick](https://imagemagick.org) | Dirk Lemstra, ImageMagick Studio |
+| [ExcelDataReader](https://github.com/ExcelDataReader/ExcelDataReader), [ExcelNumberFormat](https://github.com/andersnm/ExcelNumberFormat) | ExcelDataReader contributors, andersnm |
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [ONNX Runtime](https://onnxruntime.ai) | k2-fsa, Microsoft |
+| [GigaAM](https://github.com/salute-developers/GigaAM), [Moonshine](https://github.com/moonshine-ai/moonshine), [Whisper](https://github.com/openai/whisper) | Salute Developers, Useful Sensors, OpenAI |
+| [Inno Setup](https://jrsoftware.org/isinfo.php), [Zig](https://ziglang.org) | Jordan Russell and Martijn Laan, Zig contributors |
+
+Did I forget you? Write to me and I will add you.
+
+## Contact
+
+[Telegram](https://t.me/dessguides) · [Instagram](https://www.instagram.com/deskezz.exe) · [Report a problem](https://github.com/Deskezz-exe/Wipriss/issues)
+
+<p align="center"><sub><a href="LICENSE">MIT</a> © 2026 Deskezz-exe</sub></p>

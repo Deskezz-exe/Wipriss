@@ -53,7 +53,7 @@ OpenDocument (ODS) and CSV files are read by Wipriss's own code. The viewer only
 | Package | Author | License | Link |
 |---|---|---|---|
 | org.k2fsa.sherpa.onnx 2.0.3 (with its win-x64 runtime) | k2-fsa (Next-gen Kaldi) | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx |
-| ONNX Runtime (inside that runtime, `onnxruntime.dll`) | Microsoft Corporation | MIT | https://github.com/microsoft/onnxruntime |
+| ONNX Runtime (inside that runtime, `onnxruntime.dll`) | Microsoft Corporation | MIT | https://onnxruntime.ai |
 
 sherpa-onnx recognizes speech offline, it is used unchanged as a NuGet package. The full Apache-2.0 text: https://www.apache.org/licenses/LICENSE-2.0. ONNX Runtime: "Copyright (c) Microsoft Corporation", MIT, the same text as above.
 
