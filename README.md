@@ -36,20 +36,20 @@ It stays a small pill until you point at it. The interface is in Russian for now
 
 ## What it can do
 
-| | | |
-|---|---|---|
-| 📸 **Screenshots** | Area, whole screen, or a whole page with scrolling. Editor inside. | <kbd>PrtSc</kbd> |
-| 📊 **Tables** | Open, search, edit and save XLSX and CSV without Excel. Also reads XLS, XLSB, ODS. | |
-| 🎙️ **Voice typing** | Speak, and the text appears at the cursor. Works offline. | |
-| 📋 **Clipboard** | The last 20 copies, pin the ones you need. Skips what password managers mark as secret. | |
-| 📝 **Notes** | Write a thought down without leaving what you do. | <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> |
-| ✅ **Tasks and timer** | Always at hand on the home screen. | |
-| 🖼️ **Image converter** | Format, size, file weight, background removal. | |
-| 🎵 **Now playing** | What plays in any app, with controls. | |
-| 🤖 **AI agents** | What Claude Code and Codex are doing and when they wait for you. | |
-| 🔌 **Ports** | Which program holds a port, who started it, and a stop button. | |
-| 🧹 **Cleaning** | Junk, programs and their leftovers. Deletes only what you confirmed. | |
-| 🔋 **Load and battery** | CPU, GPU, memory, network, charge of mice and headphones. | |
+| | |
+|---|---|
+| 📸&nbsp;**Screenshots** | Area, whole screen, or a whole page with scrolling. Editor inside. <kbd>PrtSc</kbd> |
+| 📊&nbsp;**Tables** | Open, search, edit and save XLSX and CSV without Excel. Also reads XLS, XLSB, ODS. |
+| 🎙️&nbsp;**Voice&nbsp;typing** | Speak, and the text appears at the cursor. Works offline. |
+| 📋&nbsp;**Clipboard** | The last 20 copies, pin the ones you need. Skips what password managers mark as secret. |
+| 📝&nbsp;**Notes** | Write a thought down without leaving what you do. <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> |
+| ✅&nbsp;**Tasks&nbsp;and&nbsp;timer** | Always at hand on the home screen. |
+| 🖼️&nbsp;**Image&nbsp;converter** | Format, size, file weight, background removal. |
+| 🎵&nbsp;**Now&nbsp;playing** | What plays in any app, with controls. |
+| 🤖&nbsp;**AI&nbsp;agents** | What Claude Code and Codex are doing and when they wait for you. |
+| 🔌&nbsp;**Ports** | Which program holds a port, who started it, and a stop button. |
+| 🧹&nbsp;**Cleaning** | Junk, programs and their leftovers. Deletes only what you confirmed. |
+| 🔋&nbsp;**Load&nbsp;and&nbsp;battery** | CPU, GPU, memory, network, charge of mice and headphones. |
 
 Every module has its own switch. What you turn off is not loaded.
 
