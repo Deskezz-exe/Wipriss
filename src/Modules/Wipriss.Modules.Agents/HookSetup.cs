@@ -257,13 +257,17 @@ public static class HookSetup
         return (claude, codex);
     }
 
-    /// <summary>Takes our hook out of both agents' settings (the user switched the module off).</summary>
-    public static void Disconnect()
+    /// <summary>
+    /// Takes our hook out of both agents' settings (the user switched the module off or uninstalls Wipriss; then only
+    /// when it starts this copy of Wipriss).
+    /// </summary>
+    public static void Disconnect(bool onlyThisCopy = false)
     {
+        string hook = HookPath;
         foreach (var (file, has, remove) in new (string, Func<string, bool>, Func<string, string>)[]
                  {
-                     (ClaudeSettingsFile, HasClaudeHook, RemoveClaudeHook),
-                     (CodexConfigFile, HasCodexNotify, RemoveCodexNotify),
+                     (ClaudeSettingsFile, t => onlyThisCopy ? ClaudeHookIsCurrent(t, hook) : HasClaudeHook(t), RemoveClaudeHook),
+                     (CodexConfigFile, t => onlyThisCopy ? CodexNotifyIsCurrent(t, hook) : HasCodexNotify(t), RemoveCodexNotify),
                  })
         {
             try

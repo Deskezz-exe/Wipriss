@@ -144,6 +144,7 @@ public partial class IslandWindow : Window
         {
             _fullscreenAppInFront = inFront;
             UpdateVisibility();
+            if (!inFront) FullscreenEnded?.Invoke();
         };
         _screenState = new ScreenStateWatcher(source);
         _screenState.Changed += OnScreenState;
@@ -726,6 +727,9 @@ public partial class IslandWindow : Window
         Page.ColumnDefinitions.Clear();
         Page.Visibility = Visibility.Collapsed;
     }
+
+    /// <summary>The full-screen game or video is over.</summary>
+    public event Action? FullscreenEnded;
 
     private void UpdateVisibility()
     {

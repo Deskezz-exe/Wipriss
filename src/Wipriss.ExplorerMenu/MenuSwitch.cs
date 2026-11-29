@@ -159,6 +159,31 @@ internal sealed class MenuSwitch(MenuEntry entry)
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
     }
 
+    /// <summary>Uninstall: removes what points to this folder, and nothing of another copy of Wipriss. No UAC prompt.</summary>
+    public async Task RemoveTracesAsync()
+    {
+        if (PackageIsHere(new Version(0, 0, 0, 0)))
+        {
+            await TurnOffAsync().ConfigureAwait(false);
+            return;
+        }
+        DeleteTitle();
+        if (ClassicStartsHere) SetClassic(false);
+    }
+
+    private bool ClassicStartsHere
+    {
+        get
+        {
+            try
+            {
+                using var command = Registry.CurrentUser.OpenSubKey(KeyPath(entry.Extensions[0]) + @"\command");
+                return command?.GetValue(null) is string current && current == CommandFor(ExePath);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) { return false; }
+        }
+    }
+
     // ---- Classic menu (registry) ----
 
     private bool SetClassic(bool on)

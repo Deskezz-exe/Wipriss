@@ -9,7 +9,27 @@
 
 <p align="center">One tiny, fast island at the top of your Windows screen with the everyday tools you need.</p>
 
-> **Status: early development.** Nothing to download yet.
+<p align="center">
+  <a href="https://github.com/Deskezz-exe/Wipriss/releases/latest"><b>Download for Windows 10 and 11</b></a>
+</p>
+
+## Install
+
+**One file.** Take `Wipriss-Setup-x.y.z.exe` from the [latest release](https://github.com/Deskezz-exe/Wipriss/releases/latest) and run it. No admin rights, nothing else to install: .NET is inside.
+
+The installer is not signed yet, so Windows may show "Windows protected your PC". Press **More info**, then **Run anyway**. Every release is built by GitHub Actions from this source and comes with a SHA-256 and a build attestation, so you can check it yourself.
+
+**Or one command.** It downloads the same installer, checks its SHA-256 and opens it (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/Deskezz-exe/Wipriss/main/install.ps1 | iex
+```
+
+**Updates.** Wipriss asks GitHub once a day whether there is a new version (you can turn this off) and installs it only when you say yes. The file is checked by SHA-256 before it runs.
+
+**Uninstall** in Windows Settings like any other program. It takes itself out of autostart, Explorer's menu and the agents' settings, and asks whether to delete your notes and settings too.
+
+Windows only for now.
 
 ## Why
 

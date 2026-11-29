@@ -11,6 +11,9 @@
     <!-- Security: lock exact dependency versions -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
 
+    <!-- The release is built for win-x64: in the lock files too, so a publish does not change them -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+
     <!-- Privacy: never embed the builder's local folder paths into binaries or PDBs -->
     <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))=/wipriss/</PathMap>
 

@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Wipriss.App.Interop;
 using Wipriss.App.Shell;
+using Wipriss.App.Update;
 using Wipriss.Core;
 using Wipriss.Core.Input;
 using Wipriss.Core.Modules;
@@ -22,16 +23,18 @@ public partial class SettingsWindow : Window
     private readonly SettingsStore _store;
     private readonly ModuleManager _modules;
     private readonly HotkeyService _hotkeys;
+    private readonly UpdateService _updates;
     private readonly List<(string Id, string Title, string Glyph, Action Build)> _sections;
     private string _current = "general";
     private Action? _cancelRecording;
 
-    internal SettingsWindow(SettingsStore store, ModuleManager modules, HotkeyService hotkeys)
+    internal SettingsWindow(SettingsStore store, ModuleManager modules, HotkeyService hotkeys, UpdateService updates)
     {
         InitializeComponent();
         _store = store;
         _modules = modules;
         _hotkeys = hotkeys;
+        _updates = updates;
 
         var version = typeof(App).Assembly.GetName().Version;
         VersionText.Text = version is null ? "" : $"Версия {version.Major}.{version.Minor}.{version.Build}";
@@ -57,6 +60,7 @@ public partial class SettingsWindow : Window
         }
 
         _hotkeys.Applied += OnHotkeysApplied;
+        _updates.Changed += OnUpdateChanged;
         Show(_current);
     }
 
@@ -76,6 +80,7 @@ public partial class SettingsWindow : Window
     {
         _cancelRecording?.Invoke();
         _hotkeys.Applied -= OnHotkeysApplied;
+        _updates.Changed -= OnUpdateChanged;
         base.OnClosed(e);
     }
 
@@ -87,6 +92,7 @@ public partial class SettingsWindow : Window
     private void Show(string id)
     {
         _cancelRecording?.Invoke();
+        _refreshUpdate = null;
         _current = id;
         Page.Children.Clear();
         PageScroll.ScrollToTop();
@@ -122,6 +128,8 @@ public partial class SettingsWindow : Window
         folder.Children.Add(Padded(row));
         folder.Children.Add(problem);
         Section("Папка Wipriss", folder, "Скриншоты, записи и зашифрованные данные программы.");
+
+        BuildUpdates();
     }
 
     private void BuildHome()

@@ -16,6 +16,14 @@ public sealed class AppSettings
     /// <summary>Kinds of pill blocks the user switched off (<see cref="Modules.PillSlot.Kind"/>, e.g. "load.gpu").</summary>
     public List<string> HiddenInPill { get; set; } = [];
 
+    /// <summary>Ask GitHub about a new version after a start and once a day.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    public DateTimeOffset? LastUpdateCheck { get; set; }
+
+    /// <summary>The user answered "later": no update window before this moment.</summary>
+    public DateTimeOffset? RemindUpdateAfter { get; set; }
+
     public bool IsModuleEnabled(string id) => !Modules.TryGetValue(id, out var on) || on;
 
     public bool IsShownInPill(string kind) => !HiddenInPill.Contains(kind);

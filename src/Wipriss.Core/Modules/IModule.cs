@@ -36,6 +36,16 @@ public interface ISwitchOffAware
     void SwitchedOff();
 }
 
+/// <summary>
+/// A module that leaves something in Windows or in other programs. Called when Wipriss is uninstalled, on an instance
+/// that was never started. Removes only what points to this copy of Wipriss.
+/// </summary>
+public interface IUninstallAware
+{
+    /// <param name="wasOn">The module was switched on in settings.</param>
+    void RemoveTraces(bool wasOn);
+}
+
 /// <summary>What the app offers to modules.</summary>
 public interface IModuleHost
 {

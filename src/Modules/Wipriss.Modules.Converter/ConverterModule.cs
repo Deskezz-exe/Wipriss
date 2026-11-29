@@ -9,8 +9,11 @@ namespace Wipriss.Modules.Converter;
 /// Picture converter: format, size and weight. Idle it does nothing at all; the work runs in
 /// Wipriss.Converter.exe, which exits when the batch is done.
 /// </summary>
-public sealed class ConverterModule : IModule, IFileTarget
+public sealed class ConverterModule : IModule, IFileTarget, IUninstallAware
 {
+    // Explorer's menu entry stays when the module is off, so it goes in any case.
+    public void RemoveTraces(bool wasOn) => Menu.RemoveTracesAsync().GetAwaiter().GetResult();
+
     private static readonly HashSet<string> Extensions = new(MenuEntry.Convert.Extensions, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>"Изменить через Wipriss" in Explorer's menu.</summary>

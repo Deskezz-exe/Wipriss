@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Wipriss.Reader\Wipriss.Reader.csproj" />
     <ProjectReference Include="..\..\src\Wipriss.Voice\Wipriss.Voice.csproj" />
     <ProjectReference Include="..\..\src\Wipriss.Cleaner\Wipriss.Cleaner.csproj" />
+    <ProjectReference Include="..\..\src\Wipriss.Updater\Wipriss.Updater.csproj" />
   </ItemGroup>
 
   <!-- Plain parts of the converter window, the Explorer menu and the app, compiled in for testing
@@ -38,6 +39,7 @@
     <Compile Include="..\..\src\Wipriss.ExplorerMenu\MenuSwitch.cs" Link="Linked\MenuSwitch.cs" />
     <Compile Include="..\..\src\Wipriss.ExplorerMenu\ExplorerRestart.cs" Link="Linked\ExplorerRestart.cs" />
     <Compile Include="..\..\src\Wipriss.App\Shell\ExplorerList.cs" Link="Linked\ExplorerList.cs" />
+    <Compile Include="..\..\src\Wipriss.App\Update\UpdateSchedule.cs" Link="Linked\UpdateSchedule.cs" />
     <Compile Include="..\..\src\Modules\Wipriss.Modules.Voice\HotkeyHook.cs" Link="Linked\HotkeyHook.cs" />
     <Compile Include="..\..\src\Modules\Wipriss.Modules.Voice\VoiceSettings.cs" Link="Linked\VoiceSettings.cs" />
     <!-- The battery module needs a newer Windows target (Bluetooth); its plain protocol parts come in here. -->

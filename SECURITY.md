@@ -23,4 +23,5 @@ Only the latest release gets security fixes.
 - **Safe cleaning.** Nothing is deleted without being shown first and confirmed. Symbolic links are never followed, and core Windows folders cannot be selected.
 - **Untrusted files are sandboxed.** Documents open in a separate process without extra rights. PDF JavaScript and spreadsheet macros never run.
 - **Verified downloads.** Models and engines come over HTTPS from pinned URLs and are checked against SHA-256 before use.
+- **Careful updates.** A separate process asks `api.github.com` about the latest release after a start and once a day (can be turned off) and sends nothing about you. Nothing is downloaded without your yes. The installer comes only from this repository's releases over HTTPS, must be newer than the installed version and match the size and SHA-256 that GitHub lists, and stays locked between that check and its start. It never asks for admin rights.
 - **Verifiable releases.** Releases are built from source by GitHub Actions and ship with SHA-256 checksums and build attestations.

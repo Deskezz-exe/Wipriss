@@ -12,8 +12,10 @@ namespace Wipriss.Modules.Agents;
 /// transcripts under %USERPROFILE%\.claude\projects). A file watcher tells us when a transcript grows;
 /// only the new bytes are read, on a worker thread. Nothing runs while no session is active.
 /// </summary>
-public sealed class AgentsModule : IModule, IIslandCard, IPillSource, ISettingsPage, ISwitchOffAware
+public sealed class AgentsModule : IModule, IIslandCard, IPillSource, ISettingsPage, ISwitchOffAware, IUninstallAware
 {
+    public void RemoveTraces(bool wasOn) => HookSetup.Disconnect(onlyThisCopy: true);
+
     /// <summary>The user switched Agents off: our hook leaves their agents' settings.</summary>
     public void SwitchedOff()
     {

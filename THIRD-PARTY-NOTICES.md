@@ -6,6 +6,20 @@ Each third-party component is listed here with its name, author, license and lin
 
 ## Shipped with the app
 
+### .NET (inside the installed app)
+
+| Component | Author | License | Link |
+|---|---|---|---|
+| .NET 10 runtime and Windows Desktop runtime (WPF), unchanged | Microsoft Corporation and .NET Foundation | MIT | https://github.com/dotnet/runtime, https://github.com/dotnet/wpf |
+
+The license texts and .NET's own third-party notices are in the `licenses` folder of the installed app.
+
+### Installer
+
+| Component | Author | License | Link |
+|---|---|---|---|
+| Inno Setup 6.7.4 (the engine of `Wipriss-Setup` and of the uninstaller, unchanged) | Jordan Russell, Martijn Laan | Inno Setup License (free for any use) | https://jrsoftware.org/isinfo.php, https://jrsoftware.org/files/is/license.txt |
+
 ### Picture converter (`Wipriss.Converter.exe`)
 
 | Package | Author | License | Link |

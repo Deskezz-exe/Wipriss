@@ -1,6 +1,7 @@
 using System.Windows;
 using Wipriss.App.Interop;
 using Wipriss.App.Shell;
+using Wipriss.App.Update;
 using Wipriss.Core;
 using Wipriss.Core.Modules;
 using Wipriss.Core.Settings;
@@ -38,10 +39,20 @@ public partial class App : Application
     private SettingsWindow? _settings;
     private FlyoutWindow? _flyout;
     private HotkeyService? _hotkeys;
+    private UpdateService? _updates;
+    private UpdateToast? _updateToast;
+    private bool _offerWaits;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        if (e.Args.Contains("--remove-traces"))
+        {
+            RemoveTraces();
+            Shutdown();
+            return;
+        }
 
         _instance = SingleInstance.TryAcquire();
         if (_instance is null)
@@ -50,6 +61,14 @@ public partial class App : Application
             // the running Wipriss, which shows the window.
             Native.AllowSetForegroundWindow(Native.AsfwAny);
             SingleInstance.SendToRunningInstance(e.Args);
+            Shutdown();
+            return;
+        }
+
+        if (e.Args.Contains("--exit"))
+        {
+            // The installer asks a running Wipriss to close; there is none.
+            _instance.Dispose();
             Shutdown();
             return;
         }
@@ -77,6 +96,11 @@ public partial class App : Application
         _tray.LeftClick += ShowSettings;
         _tray.MenuRequested += ShowTrayMenu;
 
+        _updates = new UpdateService(_store, Dispatcher);
+        _updates.Offered += OfferUpdate;
+        _island.FullscreenEnded += () => { if (_offerWaits) OfferUpdate(); };
+        _updates.Start();
+
         _instance.CommandReceived += args => Dispatcher.BeginInvoke(() => HandleCommand(args, fromOtherLaunch: true));
         _instance.StartListening();
         HandleCommand(e.Args, fromOtherLaunch: false);
@@ -91,6 +115,19 @@ public partial class App : Application
     /// </summary>
     private void HandleCommand(string[] args, bool fromOtherLaunch)
     {
+        // The installer, before it replaces or removes the files.
+        if (args.Contains("--exit"))
+        {
+            ExitApp();
+            return;
+        }
+
+        if (args.Contains("--updated"))
+        {
+            new UpdateToast(UpdateService.CurrentVersion).Show();
+            return;
+        }
+
         // From the Explorer menu: --convert "<file>" ... (the new menu passes the whole selection at once,
         // the classic one starts one launch per file), or --convert-list "<list>" for a selection too long
         // for a command line.
@@ -118,6 +155,42 @@ public partial class App : Application
 
         if (args.Contains("--settings") || (fromOtherLaunch && !args.Contains("--autostart")))
             ShowSettings();
+    }
+
+    private void OfferUpdate()
+    {
+        _offerWaits = QuietTime.IsNow; // a game or a film: ask when it is over
+        if (_offerWaits || _updates?.Found is null) return;
+        ShowUpdateToast();
+    }
+
+    private void ShowUpdateToast()
+    {
+        if (_updateToast is not null || _updates is null) return;
+        _updateToast = new UpdateToast(_updates);
+        _updateToast.Closed += (_, _) =>
+        {
+            _updateToast = null;
+            CrashLog.RunWhenIdle(Dispatcher, MemoryTrim.Trim);
+        };
+        _updateToast.Show();
+    }
+
+    /// <summary>
+    /// Uninstall (<c>--remove-traces</c>): takes Wipriss out of autostart, Explorer's menu, the agents' settings and gives
+    /// PrtSc back to Windows. Only what belongs to this copy; notes, screenshots and settings stay.
+    /// </summary>
+    private static void RemoveTraces()
+    {
+        try { if (Autostart.IsEnabled) Autostart.Set(false); }
+        catch (Exception ex) { CrashLog.Write(ex); }
+
+        var settings = new SettingsStore(AppPaths.SettingsFile).Current;
+        foreach (var registration in Registrations)
+        {
+            try { if (registration.Create() is IUninstallAware module) module.RemoveTraces(settings.IsModuleEnabled(registration.Id)); }
+            catch (Exception ex) { CrashLog.Write(ex); }
+        }
     }
 
     private void OpenPanel(string moduleId)
@@ -176,7 +249,7 @@ public partial class App : Application
 
         if (_settings is null)
         {
-            _settings = new SettingsWindow(_store, _modules, _hotkeys!);
+            _settings = new SettingsWindow(_store, _modules, _hotkeys!, _updates!);
             _settings.ExitRequested += ExitApp;
             _settings.MoveFolderRequested += MoveDataFolder;
             _settings.Closed += (_, _) =>
@@ -197,6 +270,7 @@ public partial class App : Application
     /// </summary>
     private void MoveDataFolder(string newRoot)
     {
+        _updates?.Dispose();
         _modules?.StopAll();
         string? problem = DataFolder.MoveTo(newRoot);
         if (problem is not null)
@@ -222,6 +296,8 @@ public partial class App : Application
 
     private void ExitApp()
     {
+        _updates?.Dispose();
+        _updateToast?.Close();
         _flyout?.Close();
         _settings?.Close();
         _modules?.StopAll();

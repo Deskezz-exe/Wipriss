@@ -47,11 +47,15 @@
     <ProjectReference Include="..\Wipriss.Cleaner\Wipriss.Cleaner.csproj" />
     <!-- The agents' hook ships next to Wipriss.exe (Claude Code and Codex run it, it exits at once) -->
     <ProjectReference Include="..\Wipriss.AgentHook\Wipriss.AgentHook.csproj" />
+    <!-- Looks for new versions and downloads them; ships next to Wipriss.exe and runs only for that moment -->
+    <ProjectReference Include="..\Wipriss.Updater\Wipriss.Updater.csproj" />
     <!-- The one-shot admin helper ships next to Wipriss.exe -->
     <ProjectReference Include="..\Wipriss.Helper\Wipriss.Helper.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- What the updater process answers -->
+    <Compile Include="..\Wipriss.Updater\Protocol.cs" Link="Update\Protocol.cs" />
     <Content Include="Assets\tray-light.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\tray-dark.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

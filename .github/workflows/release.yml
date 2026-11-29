@@ -1,0 +1,101 @@
+# A tag like v0.2.0 builds the installer from that commit and publishes it. Nothing is ever uploaded by hand.
+# The build itself has no rights to the repository; signing the provenance and publishing are separate jobs.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Release notes (the tag must match Directory.Build.props and CHANGELOG.md)
+        shell: powershell
+        env:
+          TAG: ${{ github.ref_name }}
+        run: ./tools/release-notes.ps1 -Tag $env:TAG -Output notes.md
+
+      - name: Restore (exact versions from the lock files)
+        run: dotnet restore Wipriss.slnx --locked-mode
+
+      - name: Test
+        run: dotnet test tests/Wipriss.Tests -c Release --no-restore
+
+      - name: Build the installer
+        shell: powershell
+        env:
+          RestoreLockedMode: 'true'
+        run: ./tools/build-installer.ps1
+
+      - name: Collect
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item artifacts/installer/out/* out/
+          Copy-Item notes.md out/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: out/
+          if-no-files-found: error
+          retention-days: 5
+
+  attest:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: Wipriss-Setup-*.exe
+
+  publish:
+    needs: [build, attest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+
+      - name: Check the hash once more and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS.txt
+          gh release create "$TAG" --verify-tag --title "Wipriss ${TAG#v}" --notes-file notes.md "Wipriss-Setup-${TAG#v}.exe" SHA256SUMS.txt

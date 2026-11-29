@@ -11,8 +11,11 @@ namespace Wipriss.Modules.Tables;
 /// Tables: XLSX, XLS, XLSB, ODS, CSV and TSV in a dark, comfortable window. The window is Wipriss.Reader.exe, a
 /// separate process that ends when it closes, so the island stays light. Idle this module does nothing at all.
 /// </summary>
-public sealed class TablesModule : IModule, IFileTarget
+public sealed class TablesModule : IModule, IFileTarget, IUninstallAware
 {
+    // Explorer's menu entry stays when the module is off, so it goes in any case.
+    public void RemoveTraces(bool wasOn) => Menu.RemoveTracesAsync().GetAwaiter().GetResult();
+
     private static readonly HashSet<string> Extensions = new(MenuEntry.Tables.Extensions, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>"Открыть в Wipriss" in Explorer's menu.</summary>

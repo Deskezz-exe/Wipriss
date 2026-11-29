@@ -10,7 +10,7 @@ namespace Wipriss.Modules.Capture;
 /// Screenshots on PrtSc. A small keyboard hook takes the key before Windows' Snipping Tool, so switching it on works
 /// at once; a registered hotkey covers programs running as administrator. Nothing is polled while idle. A screenshot lives only in memory and on the clipboard until you press "Сохранить".
 /// </summary>
-public sealed class CaptureModule : IModule, ISwitchOffAware
+public sealed class CaptureModule : IModule, ISwitchOffAware, IUninstallAware
 {
     private const int ShotKey = 1, StopKey = 2;
 
@@ -45,6 +45,11 @@ public sealed class CaptureModule : IModule, ISwitchOffAware
     {
         try { PrintScreen.Apply(moduleOn: false); }
         catch (Exception ex) { ErrorLog.Write(ex); }
+    }
+
+    public void RemoveTraces(bool wasOn)
+    {
+        if (wasOn && PrintScreen.OwnedByWipriss) SwitchedOff();
     }
 
     /// <summary>A new screenshot key from Settings. Works at once.</summary>
